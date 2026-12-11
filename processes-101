@@ -1,0 +1,120 @@
+---
+
+## Processes 101
+
+**What it is:** A process is a program that is currently running. The kernel manages every process and gives each one an ID called a **PID**. PIDs go up in the order processes start.
+
+---
+
+### ps - list running processes
+
+**Purpose:** Show the processes running in my current session.
+
+```
+ps
+```
+
+To see processes from **all users** and system processes (not just mine):
+
+```
+ps aux
+```
+
+**In my words:** `ps` shows only my stuff. `ps aux` shows everything running on the machine, including root and system processes.
+
+**SOC connection:** `ps aux` is one of the first commands used on a suspicious machine to look for processes that shouldn't be there (unknown names, odd users, programs running from strange folders).
+
+---
+
+### top - live view of processes
+
+**Purpose:** Real-time statistics of running processes, instead of a one-time snapshot like `ps`.
+
+```
+top
+```
+
+**In my words:** `top` is like Task Manager on Windows. It shows what is using CPU and memory right now.
+
+**SOC connection:** A process using unusually high CPU can mean crypto-mining malware.
+
+---
+
+### kill - stop a process
+
+**Purpose:** Send a signal to a process using its PID.
+
+```
+kill 1337
+```
+
+| Signal | What it does |
+|---|---|
+| `SIGTERM` | Kills the process but lets it clean up first |
+| `SIGKILL` | Kills the process immediately, no cleanup |
+| `SIGSTOP` | Stops/suspends the process |
+
+**SOC connection:** When a malicious process is found, killing it is part of containment. It's usually done after saving evidence (process name, PID, user, command).
+
+---
+
+### How processes start
+
+**PID and systemd:** When the system boots, the init process starts. On Ubuntu this is **systemd**. Every program I start becomes a **child process** of systemd, so it is controlled by it but runs as its own process.
+
+**Namespaces:** The OS splits resources (CPU, RAM, priority) into "slices", like cutting a cake. Processes in the same namespace can see each other, and others can't. This isolates processes, which is good for security. (Containers like Docker use this idea.)
+
+---
+
+### systemctl - start/stop services
+
+**Purpose:** Interact with systemd to control services (web servers, databases, file servers, etc.).
+
+**Syntax:**
+
+```
+systemctl [option] [service]
+```
+
+**Example with Apache:**
+
+```
+systemctl start apache2
+systemctl stop apache2
+```
+
+| Option | What it does |
+|---|---|
+| `start` | Start the service now |
+| `stop` | Stop the service now |
+| `enable` | Make the service start automatically on boot |
+| `disable` | Stop it from starting on boot |
+| `status` | Check if the service is running |
+
+**SOC connection:** Attackers create or enable their own services so malware survives a reboot (this is called **persistence**). A new, unknown service set to `enable` is a red flag.
+
+---
+
+### Background and foreground processes
+
+**Foreground:** The command takes over the terminal until it finishes (like `echo`).
+
+**Background:** The command runs behind the scenes, so I can keep using the terminal.
+
+| Action | How |
+|---|---|
+| Start a command in the background | Add `&` at the end |
+| Pause/background a running process | `Ctrl + Z` |
+| Bring it back to the foreground | `fg` |
+
+**Example:**
+
+```
+echo "Hi THM" &
+```
+
+Instead of the output, it only shows the process ID, because it ran in the background.
+
+**In my words:** `&` is useful for long tasks like copying big files, so I don't have to wait. `Ctrl + Z` pauses a running script, and `fg` brings it back.
+
+**SOC connection:** Attackers run tools in the background so they keep running even when the terminal looks idle. Backgrounded processes can show up in `ps aux`.
